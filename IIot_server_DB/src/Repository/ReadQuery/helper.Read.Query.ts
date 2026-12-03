@@ -133,12 +133,12 @@ export const countData = async (
         }
         let sql = `SELECT COUNT(*) FROM ${tableName} `;
        
-        if(has_is_delete){
-            sql += `WHERE is_delete = FALSE;`
-        }else if (where && value && !has_is_delete){
-            sql += `WHERE ${where} = $1;`;
-        }else if(where && value && has_is_delete){
+        if (where && value && has_is_delete) {
             sql += `WHERE ${where} = $1 AND is_delete = FALSE;`;
+        } else if (where && value && !has_is_delete) {
+            sql += `WHERE ${where} = $1;`;
+        } else if (has_is_delete) {
+            sql += `WHERE is_delete = FALSE;`;
         }
 
         const count =  (value && where)? await db.query(sql, [value]) : await db.query(sql);

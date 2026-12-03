@@ -34,34 +34,6 @@ async function startServer() {
     process.exit(1); 
   }
 }
-let totalGroup = 0;
-let indexGroup = 0;
-let listGroup = [] as number[] //กันเจอ soft delete
-// export const global = {
-//   totalGroup : 0,
-//   indexGroup : 0,
-//   listGroup : [] as number[] //กันเจอ soft delete
-// };
-
-export const updataTatalGroup = async(transaction? : any) => {
-    const result = transaction? 
-      await getData("device_group", ["group_id"], ["is_delete"], [false], transaction, "group_id ASC"):
-      await getData("device_group", ["group_id"], ["is_delete"], [false], null, "group_id ASC")
-
-    if(result.success && result.data){
-      //ตรวจว่าเป็น array ไหม ถ้าไม่ใช่ กรณีมีข้อมูล 1 ตัว ก้จับมันใส่ [result.data] ซะ กล่ยเป็น array
-      const rows = Array.isArray(result.data) ? result.data : [result.data];
-      totalGroup = rows.length;
-      
-      // เคลียร์และสร้าง listGroup ใหม่ ไม่ให้ข้อมูลเก่าเบิ้ลซ้ำ
-      listGroup = rows.map((item: any) => +(item.group_id));
-    }else{
-      totalGroup = 0;
-      listGroup = [];
-    }
-    console.log ("maxGroup : " , totalGroup)
-    console.log("active listGroup :", listGroup);
-}
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

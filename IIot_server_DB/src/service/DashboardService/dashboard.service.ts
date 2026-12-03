@@ -6,9 +6,11 @@ export const DashboardService = {
         console.log('----- API action: get_dashboardSummary service -----');
 
         return await Service.executeRead('get_dashboardSummary', async () => {
-            const statsRes = await DashboardQuery.getDashboardStats();
-            const recentScansRes = await DashboardQuery.getRecentScans(10);
-
+            const [statsRes, recentScansRes] = await Promise.all([
+                DashboardQuery.getDashboardStats(),
+                DashboardQuery.getRecentScans(10)
+            ]);
+            
             return {
                 stats: statsRes.success ? statsRes.data : null,
                 recentScans: recentScansRes.success ? recentScansRes.data : []

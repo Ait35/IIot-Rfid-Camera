@@ -160,8 +160,8 @@ export const update_acc_control = async (req: Request, res: Response) => {
             return res.status(update_res.status).json(update_res);
         }else if(inputData.password && update_res.success){
             console.log('✅ Update_acc success');
-            res.status(200).json(update_res);
             await LogoutService.logout(update_res.data.user_id ,ipAddress,userAgent);
+            return res.status(200).json(update_res);
         }
 
         console.log('✅ Update_acc success');

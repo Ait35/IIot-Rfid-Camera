@@ -23,10 +23,10 @@ async function chunkCamAndStartCheck(cameras: any[], chunkSize: number) {
 
     for (let i = 0; i < cameras.length; i += chunkSize) {
         const cameraBatch = cameras.slice(i, i + chunkSize);
-        tcpCheckResults = await Promise.allSettled(
+        const batchResults = await Promise.allSettled(
             cameraBatch.map(cam => SubProcess.Socket_TCP_Check(cam))
         );
-        // tcpCheckResults.push(...Results);
+        tcpCheckResults.push(...batchResults);
     }
     return tcpCheckResults;
 }
@@ -231,7 +231,7 @@ export const MainProcess = {
                             Array(cameras.length).fill(+log_id),
                             cameras.map(obj => +(obj.ip_cam_id)),
                             Array(cameras.length).fill(null),
-                            result.map(obj => (obj as any).value?.path?? null)
+                            result.map(obj => (obj as any).value?.path ?? "")
                         ],
                         transaction
                     );

@@ -34,7 +34,8 @@ export const DashboardQuery = {
             LEFT JOIN LATERAL (
                 SELECT image_path, ip_cam_id, mcu_cam_id 
                 FROM log_images 
-                WHERE log_id = lr.log_id 
+                WHERE log_id = lr.log_id
+                  AND image_path <> ''
                 ORDER BY created_at DESC 
                 LIMIT 1
             ) li ON true

@@ -189,3 +189,8 @@ CREATE TABLE Activity_Log (
 
 CREATE INDEX idx_activity_payload ON Activity_Log USING GIN (payload jsonb_path_ops);
 CREATE INDEX idx_activity_time ON Activity_Log(time_action DESC);
+CREATE INDEX idx_log_rfid_time ON Log_Rfid(time_stamp DESC);
+CREATE INDEX idx_log_rfid_device ON Log_Rfid(Device_id);
+CREATE INDEX idx_log_rfid_epc ON Log_Rfid(EPC_id);
+CREATE INDEX idx_log_images_log_created ON Log_Images(Log_id, created_at DESC);
+CREATE INDEX idx_device_info_group ON Device_info(Group_id);
