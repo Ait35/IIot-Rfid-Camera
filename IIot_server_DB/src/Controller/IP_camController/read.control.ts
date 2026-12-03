@@ -1,5 +1,6 @@
 import { Response, Request } from 'express';
 import { IP_CamRead } from '../../service/IP_CamService/read.service.js';
+// import { startCameraStream } from '../../service/IP_CamService/rtsp.Stream.js';
 
 export const IP_cam_get_control = async (req: Request, res: Response) => {
     console.log('----- API action: get IP_cam control -----');
@@ -34,3 +35,18 @@ export const IP_cam_get_control = async (req: Request, res: Response) => {
         res.status(500).json({ error: 'error in IP_cam get control' });
     }
 };
+
+// export const IP_cam_stream_control = async (req: Request, res: Response) => {
+//     const userId = (req as any).payload?.user_id;
+//     if (!userId) {
+//         return res.status(401).json({ success: false, status: 401, error: 'Unauthorized: Missing user id' });
+//     }
+
+//     const camId = Number(req.params.id);
+//     if (!camId || Number.isNaN(camId)) {
+//         return res.status(400).json({ success: false, status: 400, error: 'Invalid camera ID' });
+//     }
+
+//     const streamRes = await startCameraStream(camId, req.hostname);
+//     return res.status(streamRes.status).json(streamRes);
+// };

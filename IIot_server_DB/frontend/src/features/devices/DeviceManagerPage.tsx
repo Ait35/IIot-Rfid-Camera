@@ -11,12 +11,11 @@ import {
   CheckSquare,
 } from 'lucide-react';
 import { api } from '../../services/api';
-import type { DeviceInfo, JoinedIPCam, GroupInfo } from '../../types';
+import type { DeviceInfo, GroupInfo } from '../../types';
 import {
   checkDeviceStatus,
   extractGroupOptions,
   mapDeviceToHardware,
-  mapIPCamToHardware,
   runBulkAction,
   type UnifiedHardwareRow,
 } from '../../services/utils';
@@ -28,6 +27,7 @@ import { useClientPagination } from '../../hooks/useClientPagination';
 import { useSelection } from '../../hooks/useSelection';
 
 interface DeviceManagerPageProps {
+  liveDevices: DeviceInfo[];
   onDevicesChanged: () => void;
   onNavigate: (tab: string) => void;
   showToast: (msg: string, type: 'success' | 'error' | 'info') => void;
@@ -36,6 +36,7 @@ interface DeviceManagerPageProps {
 const PAGE_SIZE = 10;
 
 export const DeviceManagerPage: React.FC<DeviceManagerPageProps> = ({
+  liveDevices,
   onDevicesChanged,
   onNavigate,
   showToast,
@@ -56,9 +57,8 @@ export const DeviceManagerPage: React.FC<DeviceManagerPageProps> = ({
   const loadData = useCallback(async () => {
     setIsLoading(true);
     try {
-      const [devRes, camRes, grpRes] = await Promise.all([
-        api.getDevices(1, 100, viewDeleted),
-        api.getIPCams(1, 100, viewDeleted),
+      const [devRes, grpRes] = await Promise.all([
+        api.getDevices(1, 200, viewDeleted),
         api.getGroups(1, 100),
       ]);
 
@@ -67,18 +67,9 @@ export const DeviceManagerPage: React.FC<DeviceManagerPageProps> = ({
       const grpNameMap = new Map<number, string>(grpList.map((g) => [g.group_id, g.group_name]));
 
       const combined: UnifiedHardwareRow[] = [];
-
       if (devRes.success && Array.isArray(devRes.data)) {
         for (const d of devRes.data as DeviceInfo[]) {
           combined.push(mapDeviceToHardware(d, d.group_id ? grpNameMap.get(d.group_id) : null));
-        }
-      }
-
-      if (camRes.success && Array.isArray(camRes.data)) {
-        for (const c of camRes.data as JoinedIPCam[]) {
-          combined.push(
-            mapIPCamToHardware(c, c.group_id, c.group_id ? grpNameMap.get(c.group_id) : null)
-          );
         }
       }
 
@@ -95,11 +86,22 @@ export const DeviceManagerPage: React.FC<DeviceManagerPageProps> = ({
     loadData();
   }, [loadData]);
 
-  const groupOptions = useMemo(() => extractGroupOptions(rows), [rows]);
+  const syncedRows = useMemo(() => {
+    if (viewDeleted) return rows;
+    const liveMap = new Map(liveDevices.map((d) => [mapDeviceToHardware(d).rowKey, d]));
+    return rows.map((row) => {
+      const live = liveMap.get(row.rowKey);
+      return live
+        ? { ...row, status: live.status, last_active_at: live.last_active_at ?? row.last_active_at }
+        : row;
+    });
+  }, [rows, viewDeleted, liveDevices]);
+
+  const groupOptions = useMemo(() => extractGroupOptions(syncedRows), [syncedRows]);
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
-    return rows.filter((r) => {
+    return syncedRows.filter((r) => {
       const matchSearch =
         !search ||
         r.name?.toLowerCase().includes(q) ||
@@ -117,7 +119,7 @@ export const DeviceManagerPage: React.FC<DeviceManagerPageProps> = ({
 
       return matchSearch && matchType && matchGroup;
     });
-  }, [rows, search, filterType, filterGroup]);
+  }, [syncedRows, search, filterType, filterGroup]);
 
   const { setCurrentPage, totalPages, safePage, paginated } = useClientPagination(
     filtered,

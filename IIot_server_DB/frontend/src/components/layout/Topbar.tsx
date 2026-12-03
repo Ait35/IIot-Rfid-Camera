@@ -36,10 +36,6 @@ export const Topbar: React.FC<TopbarProps> = ({ user, onToggleSidebar, onLogout 
             <i className="led online" />
             <span>API: <b>ONLINE</b></span>
           </div>
-          <div className="status-pill" title="สถานะเชื่อมต่อ MQTT Broker">
-            <i className="led active" />
-            <span>MQTT: <b>CONNECTED</b></span>
-          </div>
         </div>
 
         {/* User Profile Pill */}

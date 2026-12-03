@@ -5,7 +5,6 @@ import {
   checkDeviceStatus,
   extractGroupOptions,
   mapDeviceToHardware,
-  mapIPCamToHardware,
   type UnifiedHardwareRow,
 } from '../../services/utils';
 import { DeviceDetailModal, type HardwareDetailItem } from './components/DeviceDetailModal';
@@ -28,20 +27,14 @@ export const DevicesPage: React.FC<DevicesPageProps> = ({ devices, onRefresh }) 
   const [detailItem, setDetailItem] = useState<HardwareDetailItem | null>(null);
 
   const unifiedDevices = useMemo(() => {
+    const seen = new Set<string>();
     const rows: UnifiedHardwareRow[] = [];
-    const seenIpCams = new Set<number>();
-
     for (const d of devices) {
-      rows.push(mapDeviceToHardware(d));
-      if (Array.isArray(d.ip_cameras)) {
-        for (const cam of d.ip_cameras) {
-          if (seenIpCams.has(cam.ip_cam_id)) continue;
-          seenIpCams.add(cam.ip_cam_id);
-          rows.push(mapIPCamToHardware(cam, d.group_id, d.group_name));
-        }
-      }
+      const mapped = mapDeviceToHardware(d);
+      if (seen.has(mapped.rowKey)) continue;
+      seen.add(mapped.rowKey);
+      rows.push(mapped);
     }
-
     return rows;
   }, [devices]);
 

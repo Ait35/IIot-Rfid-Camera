@@ -1,6 +1,6 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { getToken, getUser, setToken, setUser, api, setOnUnauthorized } from './services/api';
-import { applyDeviceSseUpdates } from './services/utils';
+import { applyDeviceSseUpdates, extractIPCamsFromDevices } from './services/utils';
 import { useDashboardSse } from './hooks/useDashboardSse';
 import { useToast } from './hooks/useToast';
 import type { User, DashboardStats, RecentScan, DeviceInfo, TagInfo } from './types';
@@ -11,6 +11,7 @@ import { Signin } from './features/auth/Signin';
 import { Dashboard } from './features/dashboard/Dashboard';
 import { HistoryPage } from './features/logs/HistoryPage';
 import { DevicesPage } from './features/devices/DevicesPage';
+import { LiveCamerasPage } from './features/devices/LiveCamerasPage';
 import { DeviceManagerPage } from './features/devices/DeviceManagerPage';
 import { AddDevicePage } from './features/devices/AddDevicePage';
 import { GroupsPage } from './features/groups/GroupsPage';
@@ -88,14 +89,16 @@ export function App() {
   const fetchDevices = useCallback(async () => {
     if (!getToken()) return;
     try {
-      const res = await api.getDevices(1, 100);
-      if (res.success && res.data) {
+      const res = await api.getDevices(1, 200);
+      if (res.success && Array.isArray(res.data)) {
         setDevices(res.data);
       }
     } catch (e) {
       console.error('Fetch devices error:', e);
     }
   }, []);
+
+  const ipCams = useMemo(() => extractIPCamsFromDevices(devices), [devices]);
 
   const fetchTags = useCallback(async () => {
     if (!getToken()) return;
@@ -325,8 +328,17 @@ export function App() {
                 />
               )}
 
+              {currentTab === 'device_live' && (
+                <LiveCamerasPage
+                  cameras={ipCams}
+                  onRefresh={fetchDevices}
+                  onNavigate={setCurrentTab}
+                />
+              )}
+
               {currentTab === 'device_manager' && (
                 <DeviceManagerPage
+                  liveDevices={devices}
                   onDevicesChanged={fetchDevices}
                   onNavigate={setCurrentTab}
                   showToast={showToast}

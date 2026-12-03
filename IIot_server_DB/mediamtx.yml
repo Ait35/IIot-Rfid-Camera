@@ -1,0 +1,11 @@
+# # เปิด Control API ให้ Backend สั่งเพิ่ม/แก้ path กล้องได้ (ไม่เปิดออกนอก Docker)
+# api: yes
+# apiAddress: :9997
+
+# # เปิดการส่งสตรีมแบบ HLS
+# hls: yes
+# hlsAddress: :8888
+# hlsAllowOrigins: ['*']     # อนุญาตให้ Frontend (เช่น port 5173 หรือ 3000) ดึงไปเล่นได้
+# hlsVariant: lowLatency       # ลดดีเลย์ของ HLS ให้เหลือประมาณ 1-3 วินาที
+# hlsSegmentDuration: 1s
+# hlsPartDuration: 200ms

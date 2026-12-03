@@ -28,7 +28,7 @@ export const ImageService = {
             }
 
             // ดึงข้อมูลเครื่อง RFID ที่สร้าง log นี้ขึ้นมา
-            const rfidDevice = await getData("device_info", "device_id", result.data.device_id, true);
+            const rfidDevice = await getData("device_info", ["group_id"], ["device_id", "is_delete"], [result.data.device_id, false]);
             if (!rfidDevice.success || rfidDevice.data === null) {
                 return { success: false, status: 404, error: 'ไม่พบข้อมูลเครื่อง RFID ที่เกี่ยวข้อง' };
             }

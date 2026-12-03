@@ -1,6 +1,7 @@
 ﻿import React, { useState, useEffect } from 'react';
 import { X, Radio, Camera, Video, Edit3, Info, Wifi, Film, Copy, Check, RefreshCw } from 'lucide-react';
 import { checkDeviceStatus, formatUptime } from '../../../services/utils';
+import { CameraStreamPlayer } from './CameraStreamPlayer';
 
 export interface HardwareDetailItem {
   kind: 'device' | 'ip_cam';
@@ -27,6 +28,7 @@ export interface HardwareDetailItem {
   onvif_url?: string | null;
   cam_username?: string | null;
   auth?: string | null;
+  stream_protocal?: string | null;
   keep_alive_port?: number | string | null;
 }
 
@@ -290,9 +292,22 @@ export const DeviceDetailModal: React.FC<DeviceDetailModalProps> = ({
             )}
           </SectionCard>
 
-          {/* Section 3: IP Cam Stream Config */}
+          {/* Section 3: IP Cam Stream Config & Live WebSocket Player */}
           {isIpCam && (
-            <SectionCard title="การตั้งค่าสตรีม & กล้อง IP" icon={<Film size={15} className="text-pink" />}>
+            <>
+              <SectionCard title="ถ่ายทอดสด (Live WebSocket Stream)" icon={<Video size={15} className="text-pink" />}>
+                <div style={{ gridColumn: '1 / -1' }}>
+                  <CameraStreamPlayer
+                    camId={item.id}
+                    camName={item.name}
+                    rtspUrl={item.rtsp_url}
+                    isOnline={statusInfo.isOnline}
+                    minHeight={260}
+                  />
+                </div>
+              </SectionCard>
+
+              <SectionCard title="การตั้งค่าสตรีม & กล้อง IP" icon={<Film size={15} className="text-pink" />}>
               <FieldItem label="ยี่ห้อ (Brand)" value={item.brand || '-'} />
               <FieldItem label="รุ่น (Model)" value={item.model || '-'} />
               <FieldItem label="Snapshot URL" value={item.snapshot_url || '-'} mono fullWidth />
@@ -301,11 +316,17 @@ export const DeviceDetailModal: React.FC<DeviceDetailModalProps> = ({
               <FieldItem label="Cam Username" value={item.cam_username || '-'} mono />
               <FieldItem label="Auth Mode" value={item.auth || '-'} mono />
               <FieldItem
+                label="Stream Protocol"
+                value={item.stream_protocal ? item.stream_protocal.toUpperCase() : '-'}
+                mono
+              />
+              <FieldItem
                 label="Keep-Alive Port"
                 value={item.keep_alive_port != null ? String(item.keep_alive_port) : '-'}
                 mono
               />
-            </SectionCard>
+              </SectionCard>
+            </>
           )}
         </div>
 

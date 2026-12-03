@@ -14,3 +14,7 @@ public/uploadsImg/*
 !public/uploadsImg/dummy.txt
 frontend/.vite/
 frontend/.env*
+
+# Local PostgreSQL data & backups
+pgdata/
+backups/

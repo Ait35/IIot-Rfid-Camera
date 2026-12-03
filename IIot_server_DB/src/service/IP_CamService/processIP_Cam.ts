@@ -1,4 +1,4 @@
-import { getDataOneCoulum } from '../../Repository/ReadQuery/helper.Read.Query.js';
+import { getData } from '../../Repository/ReadQuery/helper.Read.Query.js';
 import Helper from '../helper_func.js';
 import { updateMoreThen1 } from '../../Repository/updataQuery.js';
 import { SubProcess } from './SubProsessIP_Cam.js';
@@ -19,16 +19,15 @@ const CAMERA_ALIVE_COLUMNS = [
 ];
 
 async function chunkCamAndStartCheck(cameras: any[], chunkSize: number) {
-    const tcpCheckResults: PromiseSettledResult<any>[] = [];
+    let tcpCheckResults: PromiseSettledResult<any>[] = [];
 
     for (let i = 0; i < cameras.length; i += chunkSize) {
         const cameraBatch = cameras.slice(i, i + chunkSize);
-        const batchResults = await Promise.allSettled(
+        tcpCheckResults = await Promise.allSettled(
             cameraBatch.map(cam => SubProcess.Socket_TCP_Check(cam))
         );
-        tcpCheckResults.push(...batchResults);
+        // tcpCheckResults.push(...Results);
     }
-
     return tcpCheckResults;
 }
 
@@ -91,7 +90,7 @@ async function updateCamStatusAndLog(
             activityLogPayloads: [] as { status: boolean; up_time: number }[],
         }
     );
-
+    
     const transaction = await db.connect();
     try {
         await transaction.query('BEGIN');
@@ -120,9 +119,11 @@ async function updateCamStatusAndLog(
                 ],
                 transaction
             );
+            console.log("✅ save system log successfully")
         }
 
         await transaction.query('COMMIT');
+        console.log("✅ TCP chack and save successfully")
         return updateResult;
     } catch (error: any) {
         await transaction.query('ROLLBACK');
@@ -139,43 +140,53 @@ export const MainProcess = {
             return { success: false, status: 500, message: 'DB not connect => Check camera alive failed' };
         }
 
-        const groupCamerasRes = await getDataOneCoulum(
+        const groupCamerasRes = await getData(
             "ip_camera",
             CAMERA_ALIVE_COLUMNS,
             ["group_id", "is_delete"],
             [group_id, false],
+            null,
             "group_id ASC"
         );
-        if (!groupCamerasRes.success || !groupCamerasRes.data || groupCamerasRes.data.length === 0) {
+        if (!groupCamerasRes.success || !groupCamerasRes.data) {
+            return groupCamerasRes;
+        }
+        const groupCameras = Array.isArray(groupCamerasRes.data) ? groupCamerasRes.data : [groupCamerasRes.data];
+        if (groupCameras.length === 0) {
             return groupCamerasRes;
         }
 
-        const tcpCheckResults = await chunkCamAndStartCheck(groupCamerasRes.data, chunkSize);
-        return updateCamStatusAndLog(groupCamerasRes.data, tcpCheckResults, `checkGroupCamerasAlive (group ${group_id})`);
+        const tcpCheckResults = await chunkCamAndStartCheck(groupCameras, chunkSize);
+        return updateCamStatusAndLog(groupCameras, tcpCheckResults, `checkGroupCamerasAlive (group ${group_id})`);
     },
     async checkAllCamAlive(chunkSize = 30) {
         if (db === null) {
             return { success: false, status: 500, message: 'DB not connect => Check camera alive failed' };
         }
 
-        const allCamerasRes = await getDataOneCoulum(
+        const allCamerasRes = await getData(
             "ip_camera",
             CAMERA_ALIVE_COLUMNS,
             ["is_delete"],
             [false],
+            null,
             "ip_cam_id ASC"
         );
-        if (!allCamerasRes.success || !allCamerasRes.data || allCamerasRes.data.length === 0) {
+        if (!allCamerasRes.success || !allCamerasRes.data) {
+            return allCamerasRes;
+        }
+        const allCameras = Array.isArray(allCamerasRes.data) ? allCamerasRes.data : [allCamerasRes.data];
+        if (allCameras.length === 0) {
             return allCamerasRes;
         }
 
-        const tcpCheckResults = await chunkCamAndStartCheck(allCamerasRes.data, chunkSize);
-        return updateCamStatusAndLog(allCamerasRes.data, tcpCheckResults, 'checkAllCamerasAlive');
+        const tcpCheckResults = await chunkCamAndStartCheck(allCameras, chunkSize);
+        return updateCamStatusAndLog(allCameras, tcpCheckResults, 'checkAllCamerasAlive');
     },
     async Prosecc_snapshot(log_id: string | number, group_id: number ){
         console.log("Prosecc_snapshot");
         try{
-            const get_data = await getDataOneCoulum(
+            const get_data = await getData(
                     "ip_camera",
                     [
                         "ip_cam_id" ,
@@ -188,6 +199,7 @@ export const MainProcess = {
                     ], //snapshot_url 
                     ["group_id", "status" ,"is_delete" ],
                     [group_id , true ,false ],
+                    null,
                     "group_id ASC"
                 );
 
@@ -197,9 +209,10 @@ export const MainProcess = {
             if(!get_data.data){
                 console.log("not found 404")
                 return {success: false, status: 400, error: "not have img"};
-            }  
+            }
+            const cameras = Array.isArray(get_data.data) ? get_data.data : [get_data.data];
             const result = await Promise.allSettled(
-                get_data.data.map(item => SubProcess.fetch_snapshot(
+                cameras.map(item => SubProcess.fetch_snapshot(
                     +log_id, 
                     item.ip ,
                     item.snapshot_url ,
@@ -215,9 +228,9 @@ export const MainProcess = {
                         "log_images",
                         ["log_id", "ip_cam_id", "MCU_cam_id", "image_path"],
                         [
-                            Array(get_data.data.length).fill(+log_id),
-                            get_data.data.map(obj => +(obj.ip_cam_id)),
-                            Array( get_data.data.length).fill(null),
+                            Array(cameras.length).fill(+log_id),
+                            cameras.map(obj => +(obj.ip_cam_id)),
+                            Array(cameras.length).fill(null),
                             result.map(obj => (obj as any).value?.path?? null)
                         ],
                         transaction

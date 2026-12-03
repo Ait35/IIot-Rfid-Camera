@@ -281,6 +281,16 @@ export const IpCamConfigSection: React.FC<IpCamSectionProps> = ({
         </select>
       </div>
       <div className="form-group">
+        <label>Stream Protocol (RTSP)</label>
+        <select
+          value={form.streamProtocol}
+          onChange={(e) => onChange('streamProtocol', e.target.value as 'tcp' | 'udp')}
+        >
+          <option value="tcp">TCP (เสถียร แนะนำ)</option>
+          <option value="udp">UDP (สำหรับกล้อง /udp/)</option>
+        </select>
+      </div>
+      <div className="form-group">
         <label>Keep-Alive Port</label>
         <input
           type="text"

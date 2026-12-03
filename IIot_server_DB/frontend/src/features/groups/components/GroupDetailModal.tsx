@@ -21,7 +21,13 @@ export const GroupDetailModal: React.FC<GroupDetailModalProps> = ({
 }) => {
   const groupHardware = useMemo(() => {
     if (!group) return { mcus: [], ipCams: [] };
-    const mcus = devices.filter((d) => d.group_id === group.group_id);
+    const mcus = devices.filter(
+      (d) =>
+        d.group_id === group.group_id &&
+        d.kind !== 'ip_cam' &&
+        d.ip_cam_id == null &&
+        d.device_type?.toLowerCase() !== 'ip_cam'
+    );
     const seenCams = new Set<number>();
     const ipCams: Array<{
       ip_cam_id: number;
@@ -33,7 +39,20 @@ export const GroupDetailModal: React.FC<GroupDetailModalProps> = ({
     }> = [];
 
     for (const d of devices) {
-      if (Array.isArray(d.ip_cameras)) {
+      if (d.kind === 'ip_cam' || d.ip_cam_id != null || d.device_type?.toLowerCase() === 'ip_cam') {
+        const camId = d.ip_cam_id ?? d.id ?? d.device_id;
+        if (d.group_id === group.group_id && !seenCams.has(camId)) {
+          seenCams.add(camId);
+          ipCams.push({
+            ip_cam_id: camId,
+            cam_name: d.cam_name || d.name || d.device_name || '',
+            ip: d.ip || '',
+            local: d.local || '',
+            status: Boolean(d.status),
+            last_active_at: d.last_active_at,
+          });
+        }
+      } else if (Array.isArray(d.ip_cameras)) {
         for (const cam of d.ip_cameras) {
           if (cam.group_id === group.group_id && !seenCams.has(cam.ip_cam_id)) {
             seenCams.add(cam.ip_cam_id);

@@ -16,7 +16,7 @@ export const Auth_uploadImg = async (req: Request, res: Response , next: NextFun
     try{
         //prefix : string, cacheKey : string, DBtable : string , DBcolumn : string
         const result = await Service.executeRead('UploadImg', async () => {
-            const result = await getData('device_info', 'key_api', key_api, true);
+            const result = await getData('device_info', ['*'], ['key_api', 'is_delete'], [key_api, false]);
             return result.data || null;
         });
 

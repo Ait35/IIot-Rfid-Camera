@@ -24,7 +24,7 @@ export const Signin_control = async (req: Request, res: Response) => {
             if (!callerId) {
                 return res.status(401).json({ success: false, status: 401, error: 'Unauthorized: Missing user authentication' });
             }
-            const callerRes = await getData('users', 'user_id', Number(callerId), true);
+            const callerRes = await getData('users', ['role'], ['user_id', 'is_delete'], [Number(callerId), false]);
             const callerRole = callerRes.data?.role;
             if (callerRole !== 'dev' && callerRole !== 'teacher') {
                 return res.status(403).json({ success: false, status: 403, error: 'เฉพาะ dev หรือ teacher เท่านั้นที่สามารถสร้างบัญชีใหม่ได้' });
@@ -119,8 +119,8 @@ export const update_acc_control = async (req: Request, res: Response) => {
         }
 
         const inputData: UpdateAccountInput = req.body;
-        const getUser = await getData('users', 'user_id', Number(userId), true);
-        const getTraget = await getData('users', 'user_id', Number(inputData.traget_id), true);
+        const getUser = await getData('users', ['role'], ['user_id', 'is_delete'], [Number(userId), false]);
+        const getTraget = await getData('users', ['role'], ['user_id', 'is_delete'], [Number(inputData.traget_id), false]);
 
         if(!getUser.data?.role || !getTraget.data?.role){
             console.log(`"404 not found"`);

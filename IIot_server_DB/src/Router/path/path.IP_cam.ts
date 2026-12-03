@@ -48,4 +48,12 @@ router.patch(
     Ip_cam_update_control
 );
 
+// router.post(
+//     '/iiot/post/ip_cam/:id/stream',
+//     rateLimitWriteIP,
+//     authMiddleware,
+//     rateLimitWriteAcc,
+//     IP_cam_stream_control
+// );
+
 export default router;

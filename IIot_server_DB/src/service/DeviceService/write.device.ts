@@ -52,7 +52,7 @@ export const DeviceWrite = {
                 } else {
                     result = await updateAndGet1Table('device_info', 'device_id', device_id, updatePayload, 'mqtt', 'group_id', 'group_id', transaction);
                 }
-                const Gettopic = await getData('mqtt', 'group_id', result.data.group_id, true, transaction);
+                const Gettopic = await getData('mqtt', ['topic'], ['group_id', 'is_delete'], [result.data.group_id, false], transaction);
                 if (Gettopic?.data?.topic) {
                     const topicCMD = `${process.env.MQTT_TOPIC_PUBLISH_CMD}/group${result.data.group_id}/${Gettopic.data.topic}/${result.data.mac}`;
                     console.log('📩 TopicCam : ', topicCMD);

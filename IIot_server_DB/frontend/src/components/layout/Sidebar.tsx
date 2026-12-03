@@ -13,6 +13,7 @@ import {
   ClipboardList,
   Users,
   UserPlus,
+  Video,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -42,6 +43,7 @@ const MENU_GROUPS: MenuGroupConfig[] = [
     icon: <Radio size={19} className="nav-icon" />,
     items: [
       { id: 'devices', label: 'ภาพรวมอุปกรณ์', icon: <Radio size={15} className="nav-icon" /> },
+      { id: 'device_live', label: 'ดูสตรีมกล้อง (Live)', icon: <Video size={15} className="nav-icon" /> },
       { id: 'device_manager', label: 'Manager (จัดการ)', icon: <Settings2 size={15} className="nav-icon" /> },
       { id: 'device_add', label: 'เพิ่มอุปกรณ์ใหม่', icon: <PlusCircle size={15} className="nav-icon" /> },
     ],

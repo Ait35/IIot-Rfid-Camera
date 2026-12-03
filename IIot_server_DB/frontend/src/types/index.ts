@@ -68,6 +68,7 @@ export interface JoinedIPCam {
   onvif_url?: string | null;
   cam_username?: string | null;
   auth?: string | null;
+  stream_protocal?: 'tcp' | 'udp' | string | null;
   keep_alive_port?: number | string | null;
   created_at?: string | null;
   by_user_name?: string | null;
@@ -115,6 +116,22 @@ export interface DeviceInfo {
   by_user_name?: string | null;
   key_api?: string | null;
   status?: boolean;
+  kind?: 'device' | 'ip_cam';
+  id?: number;
+  name?: string;
+  uptime?: number;
+  ip_cam_id?: number | null;
+  cam_name?: string;
+  up_time?: number;
+  brand?: string | null;
+  model?: string | null;
+  onvif_url?: string | null;
+  rtsp_url?: string | null;
+  snapshot_url?: string | null;
+  cam_username?: string | null;
+  keep_alive_port?: number | string | null;
+  auth?: string | null;
+  stream_protocal?: 'tcp' | 'udp' | string | null;
   ip_cameras?: JoinedIPCam[];
 }
 

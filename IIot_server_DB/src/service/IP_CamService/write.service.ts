@@ -114,7 +114,7 @@ export const IP_CamWrite = {
                     const user = updatePayload.cam_username;
                     const pass = updatePayload.cam_password;
                     if (!user || !pass) {
-                        camData = (await getData('ip_camera', 'ip_cam_id', ip_cam_id, true)).data;
+                        camData = (await getData('ip_camera', ['cam_username', 'cam_password'], ['ip_cam_id', 'is_delete'], [ip_cam_id, false])).data;
                     }
                     const finalUser = user || camData?.cam_username || '';
                     const finalPass = pass || camData?.cam_password || '';
@@ -138,7 +138,7 @@ export const IP_CamWrite = {
                 updatePayload.keep_alive_port = port || 80;
 
             }else if(updatePayload.keep_alive_port === 'auto' && !url){
-                const currentCam = await getData('ip_camera', 'ip_cam_id', ip_cam_id , true);
+                const currentCam = await getData('ip_camera', ['snapshot_url', 'rtsp_url', 'onvif_url'], ['ip_cam_id', 'is_delete'], [ip_cam_id, false]);
                 const get_Url = currentCam.data?.snapshot_url || currentCam.data?.rtsp_url || currentCam.data?.onvif_url;
 
                 const port = SubProcess.getCameraPort(get_Url);
@@ -148,7 +148,7 @@ export const IP_CamWrite = {
             if (updatePayload.auth === 'auto') {
                 let data ;
                 if(!url || !updatePayload.cam_username || !updatePayload.cam_password){
-                    data = (await getData('ip_camera', 'ip_cam_id', ip_cam_id , true)).data;
+                    data = (await getData('ip_camera', ['cam_username', 'cam_password', 'snapshot_url', 'rtsp_url', 'onvif_url'], ['ip_cam_id', 'is_delete'], [ip_cam_id, false])).data;
                 }
 
                 const detectedAuth = await SubProcess.CheckAuthType(
@@ -206,7 +206,7 @@ export const IP_CamWrite = {
 
             // ถ้าส่ง ip_cam_id มา ให้ดึงข้อมูลที่มีอยู่ใน DB มาเป็นค่าเริ่มต้น
             if (Input_data.ip_cam_id) {
-                const currentCam = await getData('ip_camera', 'ip_cam_id', Input_data.ip_cam_id, true);
+                const currentCam = await getData('ip_camera', ['ip', 'onvif_url', 'cam_username', 'cam_password'], ['ip_cam_id', 'is_delete'], [Input_data.ip_cam_id, false]);
                 if (currentCam.success && currentCam.data) {
                     ip = ip || currentCam.data.ip;
                     onvifUrl = onvifUrl || currentCam.data.onvif_url;

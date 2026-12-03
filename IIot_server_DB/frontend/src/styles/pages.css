@@ -173,3 +173,150 @@
   color: var(--muted);
   flex-wrap: wrap;
 }
+
+/* Live Camera WebSocket Stream Grid & Player */
+.camera-live-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.camera-live-grid.single-col {
+  grid-template-columns: 1fr;
+}
+
+.camera-live-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.camera-live-card-head {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line-light);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.camera-player-stage {
+  position: relative;
+  width: 100%;
+  background: #0b1120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.camera-player-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  z-index: 1;
+  transition: opacity 0.15s ease;
+}
+
+.camera-player-hud-top {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.camera-player-placeholder {
+  position: absolute;
+  inset: 0;
+  background: #0b1120;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+  padding: 28px 20px;
+  color: #cbd5e1;
+  z-index: 2;
+}
+
+.camera-player-placeholder p {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.camera-player-placeholder small {
+  font-size: 12px;
+  color: #94a3b8;
+  max-width: 340px;
+}
+
+.camera-big-play-btn {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  background: var(--pink);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(216, 0, 126, 0.45);
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.camera-big-play-btn:hover {
+  background: var(--pink-bright);
+  transform: scale(1.06);
+}
+
+.camera-player-controls {
+  position: absolute;
+  bottom: 10px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  z-index: 4;
+}
+
+.hud-icon-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(8px);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.hud-icon-btn:hover {
+  background: var(--pink);
+  border-color: var(--pink);
+}
+
+@media (max-width: 1024px) {
+  .camera-live-grid {
+    grid-template-columns: 1fr;
+  }
+}

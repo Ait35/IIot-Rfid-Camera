@@ -1,7 +1,7 @@
 import redis from './connect_redis.js';
 
 export const QueryRedis = {
-    async setCache(IncomeKey: string, Prefix : string, Data: any) {
+    async setCache(IncomeKey: string, Prefix : string, Data: any ,Ex: number = 3600) {// ]ลบออกใน 1 ชั่วโมง
         console.log(`----- API action: set${Prefix}Cache  -----`);
         if (!redis) {
             return { success: false, status: 500, error: 'Redis not connected' };
@@ -15,7 +15,7 @@ export const QueryRedis = {
             const stringData = JSON.stringify(Data);
 
             const result = await redis.set(key, stringData, {
-                EX: 3600 // ]ลบออกใน 1 ชั่วโมง
+                EX: Ex 
             });
         
             console.log(`✅ Saved Cache for ${key} -> result:`, result);

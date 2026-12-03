@@ -175,6 +175,8 @@
   display: flex;
   align-items: center;
   gap: 14px;
+  min-width: 0;
+  flex: 1;
 }
 
 .hamburger-btn {
@@ -194,10 +196,20 @@
   background: var(--surface-alt);
 }
 
+.topbar-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
 .topbar-heading h1 {
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 800;
   letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .version-pill {
@@ -208,17 +220,20 @@
   padding: 2px 6px;
   border-radius: 4px;
   color: var(--muted);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .topbar-right {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
+  flex-shrink: 0;
 }
 
 .telemetry-status-pills {
   display: flex;
-  gap: 10px;
+  gap: 8px;
 }
 
 .status-pill {
@@ -232,6 +247,7 @@
   font-size: 11px;
   font-weight: 650;
   color: var(--ink-secondary);
+  white-space: nowrap;
 }
 
 .led {

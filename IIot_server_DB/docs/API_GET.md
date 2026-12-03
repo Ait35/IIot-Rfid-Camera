@@ -344,11 +344,12 @@
         "by_user_id": 3,
         "ip": "192.168.1.150",
         "onvif_url": "http://192.168.1.150:80/onvif/device_service",
-        "status_url": null,
-        "rtsp_url": "rtsp://admin:888888@192.168.1.150:554/tcp/av0_0",
-        "snapshot_url": "http://192.168.1.150/get_snapshot.cgi?user=admin&pwd=888888",
+        "keep_alive_port": 80,
+        "rtsp_url": "rtsp://192.168.1.150:554/tcp/av0_0",
+        "stream_protocal": "tcp",
+        "snapshot_url": "http://192.168.1.150/get_snapshot.cgi",
         "cam_username": "admin",
-        "cam_password": "password888888",
+        "auth": "query",
         "local": "Building 11 Front Gate",
         "status": false,
         "up_time": 0,
@@ -503,3 +504,40 @@ function ScanLogCard({ log }) {
   - `event: connected` ➔ `data: {"ok":true}` (ส่งทันทีเมื่อเชื่อมต่อสำเร็จ)
   - `event: DashboardUpdate` ➔ ส่งสถิติและรายการสแกนล่าสุดเมื่อมีการแตะบัตรหรืออัปโหลดภาพใหม่
   - `event: DevicesUpdate` ➔ ส่ง Array ของอุปกรณ์/กล้องที่มีการเปลี่ยนสถานะ Online/Offline
+
+---
+
+## 11. WebSocket Live Camera Stream (สตรีมภาพสดจากกล้อง IP Camera)
+ใช้สำหรับเปิดดูภาพสดแบบ Real-time จากกล้อง IP Camera ผ่าน WebSocket โดย Backend จะดึง `rtsp_url`, `cam_username`, `cam_password` และ `stream_protocal` (`tcp` / `udp`) จากฐานข้อมูล แล้วเรียก `ffmpeg` แปลงสตรีม RTSP เป็น MPEG-TS (`mpeg1video`, ตัดเสียง `-an`) ส่งเข้า WebSocket ให้ Frontend (`JSMpeg`) วาดลง `<canvas>`
+
+- **WebSocket URL**: `ws://<SERVER_HOST>:<PORT>/ws/ip_cam/:id?token=<JWT_TOKEN>`
+  - รองรับ WSS อัตโนมัติเมื่อรันผ่าน HTTPS (`wss://...`)
+  - ดักการเชื่อมต่อที่ HTTP `upgrade` ใน `src/Infra/WebSocket.ts` (ใช้พอร์ต `3000` เดียวกับ Express ไม่ต้องเปิดพอร์ตเพิ่ม)
+- **Authentication**: ส่ง JWT Token ผ่าน Query Parameter `token` (ตรวจสอบทั้งลายเซ็น JWT และ Session ใน Redis เช่นเดียวกับ `authMiddleware`)
+- **Parameters**:
+  | Parameter | Location | Required | Description |
+  |---|---|---|---|
+  | `:id` | Path | ✅ | รหัส `ip_cam_id` ของกล้องที่ต้องการดูภาพสด |
+  | `token` | Query | ✅ | JWT Token ของผู้ใช้งานที่ล็อกอินอยู่ |
+- **กลไกการทำงาน (Backend)**:
+  1. ตรวจ Path (`/ws/ip_cam/:id`) และตรวจสิทธิ์ JWT + Redis ในขั้นตอน `upgrade` (หากไม่ผ่านจะตอบ `HTTP/1.1 401 Unauthorized` และตัดการเชื่อมต่อทันที)
+  2. ใช้ระบบ **Stream Room (`Ws_Lobby`)** แยกตาม `ip_cam_id` — หากมีผู้ใช้เปิดดูกล้องตัวเดียวกันหลายเครื่อง จะแชร์ process `ffmpeg` ตัวเดียวกันเพื่อประหยัด CPU
+  3. ใช้ `stream_protocal` (`tcp` หรือ `udp`) ที่บันทึกไว้ในตาราง `ip_camera` สำหรับ `-rtsp_transport`
+  4. เมื่อผู้ชมคนสุดท้ายปิดหน้าเว็บ (`ws.on('close')`) ระบบจะสั่ง `kill('SIGKILL')` ปิด `ffmpeg` และลบห้องทิ้งทันที
+- **ตัวอย่างการใช้งานฝั่ง Frontend (`@cycjimmy/jsmpeg-player`)**:
+  ```ts
+  import JSMpeg from '@cycjimmy/jsmpeg-player';
+
+  const wsUrl = `ws://${window.location.host}/ws/ip_cam/${camId}?token=${encodeURIComponent(token)}`;
+  const player = new JSMpeg.Player(wsUrl, {
+    canvas: canvasElement,
+    audio: false,
+  });
+  ```
+- **WebSocket Close / Error Codes**:
+  - `HTTP 401 Unauthorized` — ไม่มี Token, Token หมดอายุ หรือ Session ใน Redis ไม่ตรงกัน
+  - `1008` (`Camera not found` / `Invalid RTSP URL`) — ไม่พบกล้องใน DB หรือรูปแบบ `rtsp_url` ไม่ถูกต้อง
+  - `1011` (`Stream error` / `Internal stream error`) — ไม่สามารถรัน `ffmpeg` หรือเกิดข้อผิดพลาดภายใน Server
+- **หมายเหตุเรื่อง UDP บน Docker**:
+  - **Linux Server**: รันด้วย `docker compose -f docker-compose.linux.yml up -d` (`network_mode: host`) เพื่อให้ `ffmpeg` รับแพ็กเก็ต UDP จากกล้องในวง LAN ได้โดยตรง
+  - **Windows**: Docker Desktop NAT อาจบล็อกแพ็กเก็ต UDP ขากลับ หากกล้องบังคับใช้ UDP ให้ใช้ `TCP` (ถ้ากล้องรองรับ) หรือรัน Backend นอก Docker (`npm run dev` พร้อมติดตั้ง `ffmpeg` บน Windows)

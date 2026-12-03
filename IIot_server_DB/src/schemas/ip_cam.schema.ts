@@ -28,6 +28,7 @@ export const CreateIP_CamSchema = z.object({
     cam_username: z.string().optional(),
     cam_password: z.string().optional(),
     auth: z.enum(['query', 'basic', 'digest', 'auto']).optional(),
+    stream_protocal: z.enum(['tcp', 'udp']).optional(),
     keep_alive_port: z.union([
         z.literal('auto'),
         z.coerce.number().int().positive("Port ต้องเป็นตัวเลขมากกว่า 0")
@@ -66,7 +67,8 @@ export const UpdateIP_CamSchema = z.object({
     ONVIF_url: z.string().optional(),
     cam_username: z.string().optional(),
     cam_password: z.string().optional(),
-    auth: z.enum(['query', 'basic', 'digest' , 'auto']).optional(),
+    auth: z.enum(['query', 'basic', 'digest', 'auto']).optional(),
+    stream_protocal: z.enum(['tcp', 'udp']).optional(),
     keep_alive_port: z.union([
         z.literal('auto'),
         z.coerce.number().int().positive("Port ต้องเป็นตัวเลขมากกว่า 0")

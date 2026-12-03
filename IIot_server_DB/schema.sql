@@ -70,7 +70,8 @@ CREATE TABLE IP_camera (
     brand        VARCHAR(100),
     model        VARCHAR(100),
     ONVIF_url    VARCHAR(255),              
-    rtsp_url     VARCHAR(255),               -- สตรีมสด เช่น 'rtsp://admin:123456@192.168.1.50:554/stream1'
+    rtsp_url     VARCHAR(255), 
+    stream_protocal VARCHAR(10) DEFAULT 'tcp',  -- สตรีมสด เช่น 'rtsp://admin:123456@192.168.1.50:554/stream1'
     snapshot_url VARCHAR(255),               -- ถ่ายภาพนิ่ง เช่น 'http://192.168.1.50/cgi-bin/snapshot.cgi'
     cam_username VARCHAR(100),
     cam_password VARCHAR(100),

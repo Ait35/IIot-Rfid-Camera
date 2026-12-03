@@ -38,7 +38,7 @@ export const SubProcess = {
         if(!IncomeUrl || !user || !password){
             return "query" ;
         }
-        const typelist = ["query" ,"basic", "digest"]
+        const typelist = ["query", "basic", "digest"]
 
         const customAgent = new http.Agent({ insecureHTTPParser: true } as any);
         let type = null ;

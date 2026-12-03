@@ -448,6 +448,7 @@
   | `cam_username` | string | ❌ | Username ประจำกล้องสำหรับ Authentication เช่น `"admin"` |
   | `cam_password` | string | ❌ | Password ประจำกล้อง เช่น `"888888"` |
   | `auth` | string | ❌ | ประเภท Authentication: `"query"`, `"basic"`, `"digest"` หรือ `"auto"` (ค่าเริ่มต้น: `"auto"`) |
+  | `stream_protocal` | string | ❌ | โปรโตคอลดึงสตรีม RTSP สำหรับ WebSocket Live View: `"tcp"` หรือ `"udp"` (ค่าเริ่มต้น: `"tcp"`) |
   | `keep_alive_port` | number \| string | ❌ | พอร์ตสำหรับเช็คสถานะกล้อง (TCP Ping) เช่น `80`, `81` หรือ `"auto"` (ค่าเริ่มต้น: `"auto"`) |
 
 > ⚙️ **กลไกการสืบค้นข้อมูลอัตโนมัติ (Auto-Discovery & Fallback):**
@@ -503,11 +504,12 @@
         "by_user_id": 3,
         "ip": "192.168.1.150",
         "onvif_url": "http://192.168.1.150:80/onvif/device_service",
-        "status_url": null,
-        "rtsp_url": "rtsp://admin:888888@192.168.1.150:554/tcp/av0_0",
-        "snapshot_url": "http://192.168.1.150/get_snapshot.cgi?user=admin&pwd=888888",
+        "keep_alive_port": 80,
+        "rtsp_url": "rtsp://192.168.1.150:554/tcp/av0_0",
+        "stream_protocal": "tcp",
+        "snapshot_url": "http://192.168.1.150/get_snapshot.cgi",
         "cam_username": "admin",
-        "cam_password": "password888888",
+        "auth": "query",
         "local": "Building 11 Front Gate",
         "status": false,
         "up_time": 0,

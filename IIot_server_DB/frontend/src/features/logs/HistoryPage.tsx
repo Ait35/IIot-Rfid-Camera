@@ -71,7 +71,11 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
 
   // Helper maps for quick lookup of Device and Tag metadata
   const deviceMap = new Map<number, DeviceInfo>();
-  devices.forEach((d) => deviceMap.set(d.device_id, d));
+  devices.forEach((d) => {
+    if (d.kind !== 'ip_cam' && d.ip_cam_id == null && d.device_type?.toLowerCase() !== 'ip_cam') {
+      deviceMap.set(d.device_id, d);
+    }
+  });
 
   const tagMap = new Map<number, TagInfo>();
   tags.forEach((t) => tagMap.set(t.epc_id, t));

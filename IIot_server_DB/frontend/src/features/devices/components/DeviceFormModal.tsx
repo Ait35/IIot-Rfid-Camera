@@ -35,6 +35,7 @@ export interface EditableHardwareItem {
   onvif_url?: string | null;
   cam_username?: string | null;
   auth?: string | null;
+  stream_protocal?: string | null;
   keep_alive_port?: number | string | null;
 }
 
@@ -70,6 +71,7 @@ function mapItemToFormState(
     camUsername: item.cam_username || '',
     camPassword: '',
     authMode: (item.auth as CamAuthMode) || 'auto',
+    streamProtocol: item.stream_protocal === 'udp' ? 'udp' : 'tcp',
     keepAlivePort: item.keep_alive_port != null ? String(item.keep_alive_port) : 'auto',
   };
 }

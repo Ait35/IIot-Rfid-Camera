@@ -1,5 +1,5 @@
 ﻿import React, { useState } from 'react';
-import { Lock, User as UserIcon, Eye, EyeOff, ShieldCheck, Zap } from 'lucide-react';
+import { Lock, User as UserIcon, Eye, EyeOff, ShieldCheck } from 'lucide-react';
 import { api, setToken, setUser } from '../../services/api';
 import type { User } from '../../types';
 
@@ -41,12 +41,6 @@ export const Login: React.FC<LoginProps> = ({ onSuccess, showToast }) => {
     }
   };
 
-  const handleQuickFill = (uid: string, pass: string) => {
-    setUniversityId(uid);
-    setPassword(pass);
-    showToast(`เลือกบัญชีทดสอบ: ${uid}`, 'info');
-  };
-
   return (
     <div className="auth-page-container">
       <div className="auth-card">
@@ -70,7 +64,7 @@ export const Login: React.FC<LoginProps> = ({ onSuccess, showToast }) => {
               <input
                 id="uid"
                 type="text"
-                placeholder="เช่น 67159200 หรือ T0001"
+                placeholder="รหัสนักศึกษา"
                 value={universityId}
                 onChange={(e) => setUniversityId(e.target.value)}
                 required
@@ -89,7 +83,7 @@ export const Login: React.FC<LoginProps> = ({ onSuccess, showToast }) => {
               <input
                 id="pass"
                 type={showPassword ? 'text' : 'password'}
-                placeholder="กรอกรหัสผ่านของคุณ"
+                placeholder="กรอกรหัสผ่าน"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
@@ -109,37 +103,6 @@ export const Login: React.FC<LoginProps> = ({ onSuccess, showToast }) => {
             {isLoading ? 'กำลังตรวจสอบ...' : 'เข้าสู่ระบบ (Log In)'}
           </button>
         </form>
-
-        {/* Quick Demo Test Account Pills */}
-        <div className="quick-accounts-box">
-          <div className="quick-accounts-title">
-            <Zap size={13} />
-            <span>คลิกเพื่อทดสอบบัญชีในระบบ:</span>
-          </div>
-          <div className="quick-chips">
-            <button
-              type="button"
-              className="quick-chip"
-              onClick={() => handleQuickFill('67159200', 'admin')}
-            >
-              👤 67159200 (อธิป · Dev)
-            </button>
-            <button
-              type="button"
-              className="quick-chip"
-              onClick={() => handleQuickFill('T0001', 'admin')}
-            >
-              👨‍🏫 T0001 (อจ.สมศักดิ์ · Teacher)
-            </button>
-            <button
-              type="button"
-              className="quick-chip"
-              onClick={() => handleQuickFill('67199999', 'password123')}
-            >
-              🤖 67199999 (Gemini · Teacher)
-            </button>
-          </div>
-        </div>
 
         <div className="auth-card-foot">
           <span>สำหรับเจ้าหน้าที่และผู้ดูแลระบบเท่านั้น (ติดต่ออาจารย์หรือ Dev เพื่อขอรับบัญชี)</span>

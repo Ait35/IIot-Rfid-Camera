@@ -293,6 +293,7 @@ Content-Type: application/json
   | `cam_username` | string | ❌ | Username ใหม่ |
   | `cam_password` | string | ❌ | Password ใหม่ |
   | `auth` | string | ❌ | ประเภท Authentication: `"query"`, `"basic"`, `"digest"` หรือ `"auto"` (ให้ระบบตรวจจับอัตโนมัติ) |
+  | `stream_protocal` | string | ❌ | โปรโตคอลดึงสตรีม RTSP สำหรับ Live View: `"tcp"` หรือ `"udp"` |
   | `keep_alive_port` | number \| string | ❌ | พอร์ตสำหรับเช็คสถานะกล้อง (TCP Ping) เช่น `80`, `81` หรือ `"auto"` |
   | `local` | string | ❌ | สถานที่ติดตั้งใหม่ |
   | `status` | boolean | ❌ | สถานะ Online/Offline (`true`/`false`) |
@@ -321,11 +322,12 @@ Content-Type: application/json
         "by_user_id": 3,
         "ip": "192.168.1.150",
         "onvif_url": "http://192.168.1.150:80/onvif/device_service",
-        "status_url": null,
-        "rtsp_url": "rtsp://admin:888888@192.168.1.150:554/tcp/av0_0",
-        "snapshot_url": "http://192.168.1.150/get_snapshot.cgi?user=admin&pwd=888888",
+        "keep_alive_port": 80,
+        "rtsp_url": "rtsp://192.168.1.150:554/tcp/av0_0",
+        "stream_protocal": "tcp",
+        "snapshot_url": "http://192.168.1.150/get_snapshot.cgi",
         "cam_username": "admin",
-        "cam_password": "password888888",
+        "auth": "query",
         "local": "Building 11 Floor 3 North Gate",
         "status": false,
         "up_time": 0,

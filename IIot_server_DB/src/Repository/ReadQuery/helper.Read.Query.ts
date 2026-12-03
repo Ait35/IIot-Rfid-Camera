@@ -47,54 +47,71 @@ export const getPage = async (
     }
 
 export const getData = async (
-    tableName:string , 
-    where : string , 
-    value:string | number | boolean ,
-    has_is_delete:boolean , 
+    tableName: string,
+    select: string[],
+    where: string[],
+    value: (string | number | boolean)[],
     transaction?: PoolClient | null,
-    order? : string | null) => 
-    {
-        console.log('----- API action: getData  -----');
+    order?: string | null
+) => {
+    if (!db) {
+        return { success: false, status: 500, error: 'Database not connected' };
+    }
+    if (!/^[a-zA-Z0-9_]+$/.test(tableName)) {
+        return { success: false, status: 400, error: 'Invalid table name' };
+    }
+    if (select.length === 0) {
+        return { success: false, status: 400, error: 'Invalid select column' };
+    }
 
-        if (!db) {
-            return { success: false, status: 500, error: 'Database not connected' };
+    let selectClause = '*';
+    if (!select.includes('*')) {
+        for (let i = 0; i < select.length; i++) {
+            if (!/^[a-zA-Z0-9_]+$/.test(select[i] as string)) {
+                return { success: false, status: 400, error: 'Invalid select column' };
+            }
         }
-        if(!/^[a-zA-Z0-9_]+$/.test(tableName)){
-            console.log('ชื่อตัวเลขที่กำหนดไม่ถูกต้อง');
-            return { success: false, status: 400, error: 'Invalid table name' };
-        }
-        if (!/^[a-zA-Z0-9_]+$/.test(where)) {
+        selectClause = select.join(', ');
+    }
+
+    if (where.length !== value.length) {
+        return { success: false, status: 400, error: 'Where and value length mismatch' };
+    }
+
+    const conditions: string[] = [];
+    for (let i = 0; i < where.length; i++) {
+        if (!/^[a-zA-Z0-9_]+$/.test(where[i] as string)) {
             return { success: false, status: 400, error: 'Invalid where column' };
         }
-
-        let sql : string;
-        
-        if(has_is_delete && !order){
-            sql = `SELECT * FROM ${tableName} WHERE ${where} = $1 AND is_delete = FALSE;`;
-        }else if(!has_is_delete && order){
-            sql = `SELECT * FROM ${tableName} WHERE ${where} = $1 ORDER BY ${order};`;
-        }else if(has_is_delete && order) {
-            sql = `SELECT * FROM ${tableName} WHERE ${where} = $1 AND is_delete = FALSE ORDER BY ${order};`;
-        }else {
-            sql = `SELECT * FROM ${tableName} WHERE ${where} = $1;`;
-        }
-        try { 
-            const result = transaction ? await transaction.query(sql, [value]) : await db.query(sql, [value]);
-
-            if (result.rowCount === 0) {
-                return { success: true, status: 404, data: null };
-            }
-            console.log('---- Get Successful! -----');
-
-            if(result.rowCount != null && result.rowCount > 1 ){
-                return { success: true, status: 200, data: result.rows, count:result.rowCount };
-            }
-            return { success: true, status: 200, data: result.rows[0]};
-        } catch (error) {
-            console.error('❌ Database in getData:', error);
-            return { success: false, status: 500, error: 'Failed to get data' };
-        }
+        conditions.push(`${where[i]} = $${i + 1}`);
     }
+
+    let orderClause = '';
+    if (order) {
+        if (!/^[a-zA-Z0-9_,\s]+$/.test(order)) {
+            return { success: false, status: 400, error: 'Invalid order clause' };
+        }
+        orderClause = ` ORDER BY ${order}`;
+    }
+
+    const whereClause = conditions.length > 0 ? ` WHERE ${conditions.join(' AND ')}` : '';
+    const sql = `SELECT ${selectClause} FROM ${tableName}${whereClause}${orderClause};`;
+
+    try {
+        const result = transaction ? await transaction.query(sql, value) : await db.query(sql, value);
+
+        if (result.rowCount === 0) {
+            return { success: true, status: 404, data: null, count: 0 };
+        }
+        if (result.rowCount != null && result.rowCount > 1) {
+            return { success: true, status: 200, data: result.rows, count: result.rowCount };
+        }
+        return { success: true, status: 200, data: result.rows[0], count: 1 };
+    } catch (error) {
+        console.error('❌ Database in getData:', error);
+        return { success: false, status: 500, error: 'Failed to get data' };
+    }
+};
 
 export const countData = async (
     tableName:string , 
@@ -134,54 +151,6 @@ export const countData = async (
         return { success: false, status: 500, error: 'Failed to count data' };
     }
 }
-export const getDataOneCoulum = async (
-    table : string,
-    select : string[],
-    where: string[],
-    value: (string | number | boolean)[],
-    order? : String | null,
-    transaction?: PoolClient | null
-)=> {
-    try{
-        if (!db) {
-            return { success: false, status: 500, error: 'Database not connected' };
-        }
-         let sql = `SELECT `;
-        if(!/^[a-zA-Z0-9_]+$/.test(table)){
-            console.log('ชื่อ table or select ที่กำหนดไม่ถูกต้อง');
-            return { success: false, status: 400, error: 'Invalid table name' };
-        }
-        for(let i=0 ; i < select.length ; i++){
-            if (!/^[a-zA-Z0-9_]+$/.test(select[i] as string)) {
-                return { success: false, status: 400, error: 'Invalid select column' };
-            }
-            sql += `${select[i]} ,`
-        }
-
-        sql = sql.slice(0, -1) + ` FROM ${table} WHERE `;
-
-        for(let i=0 ; i < where.length ; i++){
-            if (!/^[a-zA-Z0-9_]+$/.test(where[i] as string)) {
-                return { success: false, status: 400, error: 'Invalid where column' };
-            }
-            sql += `${where[i]} = $${i+1} AND `
-        }
-        
-        sql = sql.slice(0, -4);
-        order? sql += ` ORDER BY ${order};` : {}
-        //console.log(sql);
-
-        const result =  transaction? await transaction.query(sql, value) : await db.query(sql, value)
-        if(result.rowCount === 0){  
-            return { success: true, status: 404, data: null, count: 0 };
-        }
-        return { success: true, status: 200, data: result.rows , count: Number(result.rowCount)};
-    }catch(error){
-        console.error('❌ Database in getDataOneCoulum:', error);
-        return { success: false, status: 500, error: 'Failed to getDataOneCoulum' };
-    }
-}
-
 export const get2TablePage = async (
     table1:string ,
     table2:string ,

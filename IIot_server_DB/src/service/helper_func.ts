@@ -138,7 +138,9 @@ const Service = {
 
             if (cache_result.success && cache_result.status === 404) {
                 console.log('⏳ Cache Miss: Call to Database');
-                const db_data = await getData(DBtable, DBcolumn, cacheKey, has_delete);
+                const db_data = has_delete
+                    ? await getData(DBtable, ['*'], [DBcolumn, 'is_delete'], [cacheKey, false])
+                    : await getData(DBtable, ['*'], [DBcolumn], [cacheKey]);
                 //select * from map_tag where epc = cacheKey and is_delete = false
 
                 if(db_data && db_data.status === 404){

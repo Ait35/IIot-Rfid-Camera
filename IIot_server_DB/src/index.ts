@@ -2,12 +2,14 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 import express from 'express';
+import http from 'http';
 import cors from 'cors';
 import { connect_DB } from './Infra/connect_db.js';
 import redis from './Infra/Redis/connect_redis.js';
 import { initMqtt } from './Infra/Mqtt.infra.js';
 import { dispatch_message } from './service/Message.Mqtt.Service/dispatch.js';
 import Router from './Router/Export_router.js';
+import { setupWebSocket } from './Infra/WebSocket.js';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import * as fs from 'fs';
@@ -43,8 +45,8 @@ let listGroup = [] as number[] //กันเจอ soft delete
 
 export const updataTatalGroup = async(transaction? : any) => {
     const result = transaction? 
-      await getData("device_group" , "is_delete" , false , false , transaction , "group_id ASC"):
-      await getData("device_group" , "is_delete" , false , false , null , "group_id ASC")
+      await getData("device_group", ["group_id"], ["is_delete"], [false], transaction, "group_id ASC"):
+      await getData("device_group", ["group_id"], ["is_delete"], [false], null, "group_id ASC")
 
     if(result.success && result.data){
       //ตรวจว่าเป็น array ไหม ถ้าไม่ใช่ กรณีมีข้อมูล 1 ตัว ก้จับมันใส่ [result.data] ซะ กล่ยเป็น array
@@ -93,7 +95,10 @@ app.get(['/', '/login', '/signin', '/dashboard'], (_req, res) => {
 
 await startServer();
 
-app.listen(process.env.PORT, () => {
+const server = http.createServer(app);
+setupWebSocket(server);
+
+server.listen(process.env.PORT, () => {
   console.log('--- Server is running on port', process.env.PORT, '---');
 });
 console.log("==============================================");

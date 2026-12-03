@@ -23,11 +23,11 @@ export const Auth_reqConnect = async (req: Request, res: Response) => {
     try{
         //prefix : string, cacheKey : string, DBtable : string , DBcolumn : string
         const result = await Service.executeRead('ReqConnect', async () => {
-            const device_data = await getData('device_info', 'key_api', api_key, true);
+            const device_data = await getData('device_info', ['device_id', 'group_id', 'mac'], ['key_api', 'is_delete'], [api_key, false]);
             if (!device_data.data) {
                 return null;
             }
-            const mqttdata = await getData('mqtt', 'group_id', device_data.data.group_id, true);
+            const mqttdata = await getData('mqtt', ['*'], ['group_id', 'is_delete'], [device_data.data.group_id, false]);
 
             return {
                 ...(mqttdata.data ? mqttdata.data : null),

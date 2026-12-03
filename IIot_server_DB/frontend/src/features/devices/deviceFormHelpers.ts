@@ -1,6 +1,7 @@
 export type HardwareKind = 'device' | 'ip_cam';
 export type McuDeviceType = 'RFID' | 'CAM';
 export type CamAuthMode = 'auto' | 'query' | 'basic' | 'digest';
+export type StreamProtocol = 'tcp' | 'udp';
 
 export interface HardwareFormState {
   kind: HardwareKind;
@@ -20,6 +21,7 @@ export interface HardwareFormState {
   camUsername: string;
   camPassword: string;
   authMode: CamAuthMode;
+  streamProtocol: StreamProtocol;
   keepAlivePort: string;
 }
 
@@ -45,6 +47,7 @@ export function createInitialHardwareForm(
     camUsername: '',
     camPassword: '',
     authMode: 'auto',
+    streamProtocol: 'tcp',
     keepAlivePort: 'auto',
   };
 }
@@ -102,6 +105,7 @@ export function buildIPCamPayload(
           ip: form.ip.trim(),
           local: form.local.trim(),
           auth: form.authMode,
+          stream_protocal: form.streamProtocol,
           keep_alive_port: portVal,
         }
       : {
@@ -110,6 +114,7 @@ export function buildIPCamPayload(
           local: form.local.trim(),
           group_id: Number(form.groupId),
           auth: form.authMode,
+          stream_protocal: form.streamProtocol,
           keep_alive_port: portVal,
         };
 

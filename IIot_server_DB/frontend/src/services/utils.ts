@@ -92,11 +92,43 @@ export function mapDeviceToHardware(
   d: DeviceInfo,
   fallbackGroupName?: string | null
 ): UnifiedHardwareRow {
+  const isIpCam = d.kind === 'ip_cam' || d.ip_cam_id != null || d.device_type?.toLowerCase() === 'ip_cam';
+  if (isIpCam) {
+    const camId = d.ip_cam_id ?? d.id ?? d.device_id;
+    return {
+      rowKey: `ip_cam-${camId}`,
+      kind: 'ip_cam',
+      id: camId,
+      name: d.cam_name || d.name || d.device_name || '',
+      device_type: 'ip_cam',
+      brand: d.brand,
+      model: d.model,
+      group_id: d.group_id ?? null,
+      group_name: d.group_name ?? fallbackGroupName ?? null,
+      mac: d.mac || '-',
+      ip: d.ip || '-',
+      local: d.local || '-',
+      uptime: d.up_time ?? d.uptime ?? d.hw_uptime ?? 0,
+      last_active_at: d.last_active_at || null,
+      created_at: d.created_at,
+      by_user_name: d.by_user_name,
+      rtsp_url: d.rtsp_url,
+      snapshot_url: d.snapshot_url,
+      onvif_url: d.onvif_url,
+      cam_username: d.cam_username,
+      auth: d.auth,
+      stream_protocal: d.stream_protocal,
+      keep_alive_port: d.keep_alive_port,
+      status: d.status,
+    };
+  }
+
+  const devId = d.id ?? d.device_id;
   return {
-    rowKey: `device-${d.device_id}`,
+    rowKey: `device-${devId}`,
     kind: 'device',
-    id: d.device_id,
-    name: d.device_name,
+    id: devId,
+    name: d.name || d.device_name,
     device_type: d.device_type || 'RFID',
     group_id: d.group_id,
     group_name: d.group_name ?? fallbackGroupName ?? null,
@@ -105,7 +137,7 @@ export function mapDeviceToHardware(
     subnet: d.subnet,
     gate_way: d.gate_way,
     local: d.local || '-',
-    uptime: d.hw_uptime || 0,
+    uptime: d.uptime ?? d.hw_uptime ?? 0,
     last_active_at: d.last_active_at,
     created_at: d.created_at,
     by_user_name: d.by_user_name,
@@ -141,6 +173,7 @@ export function mapIPCamToHardware(
     onvif_url: c.onvif_url,
     cam_username: c.cam_username,
     auth: c.auth,
+    stream_protocal: c.stream_protocal,
     keep_alive_port: c.keep_alive_port,
     status: c.status,
   };
@@ -158,15 +191,12 @@ export function extractGroupOptions(
   return Array.from(map.entries()).sort((a, b) => a[0] - b[0]);
 }
 
-/**
- * อัปเดตสถานะอุปกรณ์และกล้อง IP Camera ที่ซ้อนอยู่ภายในจาก Event `DevicesUpdate` ของ SSE
- */
-export function applyDeviceSseUpdates(
-  devices: DeviceInfo[],
-  updates: SseDeviceUpdateEvent[]
-): DeviceInfo[] {
-  const deviceMap = new Map<number, Extract<SseDeviceUpdateEvent, { kind: 'device' }>>();
-  const camMap = new Map<number, Extract<SseDeviceUpdateEvent, { kind: 'ip_camera' }>>();
+type DevicePatch = Extract<SseDeviceUpdateEvent, { kind: 'device' }>;
+type CamPatch = Extract<SseDeviceUpdateEvent, { kind: 'ip_camera' }>;
+
+function extractSseMaps(updates: SseDeviceUpdateEvent[]) {
+  const deviceMap = new Map<number, DevicePatch>();
+  const camMap = new Map<number, CamPatch>();
 
   for (const item of updates) {
     if (item.kind === 'device') {
@@ -175,8 +205,84 @@ export function applyDeviceSseUpdates(
       camMap.set(item.ip_cam_id, item);
     }
   }
+  return { deviceMap, camMap };
+}
+
+function patchCamStatus<T extends { ip_cam_id: number; status?: boolean; last_active_at?: string | null }>(
+  cam: T,
+  camPatch: CamPatch | undefined
+): T {
+  if (!camPatch) return cam;
+  return {
+    ...cam,
+    status: camPatch.status,
+    last_active_at: camPatch.last_active_at,
+  };
+}
+
+/**
+ * ดึงเฉพาะรายการกล้อง IP Camera ออกจากผลลัพธ์รวมของ `/iiot/get/device` (UNION ALL)
+ */
+export function extractIPCamsFromDevices(devices: DeviceInfo[]): JoinedIPCam[] {
+  const seen = new Set<number>();
+  const cams: JoinedIPCam[] = [];
+
+  for (const d of devices) {
+    if (d.kind !== 'ip_cam' && d.ip_cam_id == null && d.device_type?.toLowerCase() !== 'ip_cam') continue;
+    const camId = d.ip_cam_id ?? d.id ?? d.device_id;
+    if (seen.has(camId)) continue;
+    seen.add(camId);
+    cams.push({
+      ip_cam_id: camId,
+      cam_name: d.cam_name || d.name || d.device_name || '',
+      brand: d.brand,
+      model: d.model,
+      mac: d.mac,
+      ip: d.ip,
+      group_id: d.group_id ?? null,
+      group_name: d.group_name ?? null,
+      local: d.local,
+      status: d.status,
+      up_time: d.up_time ?? d.uptime ?? d.hw_uptime ?? 0,
+      last_active_at: d.last_active_at,
+      snapshot_url: d.snapshot_url,
+      rtsp_url: d.rtsp_url,
+      onvif_url: d.onvif_url,
+      cam_username: d.cam_username,
+      auth: d.auth,
+      stream_protocal: d.stream_protocal,
+      keep_alive_port: d.keep_alive_port,
+      created_at: d.created_at,
+      by_user_name: d.by_user_name,
+    });
+  }
+
+  return cams;
+}
+
+/**
+ * อัปเดตสถานะอุปกรณ์และกล้อง IP Camera (ทั้งแถว UNION ALL และแถวที่ซ้อนอยู่ภายใน) จาก SSE `DevicesUpdate`
+ */
+export function applyDeviceSseUpdates(
+  devices: DeviceInfo[],
+  updates: SseDeviceUpdateEvent[]
+): DeviceInfo[] {
+  const { deviceMap, camMap } = extractSseMaps(updates);
 
   return devices.map((dev) => {
+    const isIpCam = dev.kind === 'ip_cam' || dev.ip_cam_id != null || dev.device_type?.toLowerCase() === 'ip_cam';
+
+    if (isIpCam) {
+      const camId = dev.ip_cam_id ?? dev.id ?? dev.device_id;
+      const camPatch = camMap.get(camId);
+      if (!camPatch) return dev;
+      return {
+        ...dev,
+        status: camPatch.status,
+        last_active_at: camPatch.last_active_at,
+      };
+    }
+
     const devPatch = deviceMap.get(dev.device_id);
     let camsChanged = false;
 
@@ -185,11 +291,7 @@ export function applyDeviceSseUpdates(
           const camPatch = camMap.get(cam.ip_cam_id);
           if (!camPatch) return cam;
           camsChanged = true;
-          return {
-            ...cam,
-            status: camPatch.status,
-            last_active_at: camPatch.last_active_at,
-          };
+          return patchCamStatus(cam, camPatch);
         })
       : dev.ip_cameras;
 
