@@ -2,7 +2,7 @@ import Service from '../helper_func.js';
 import { Query } from '../../Repository/helperQuery.js';
 import { updateData } from '../../Repository/updataQuery.js';
 import { UpdateTagInput } from '../../schemas/tag.schema.js';
-import { QueryRedis } from '../../Infra/Redis/cache.js';
+import { QueryRedis, CACHE_TTL } from '../../Infra/Redis/cache.js';
 
 export const Map_tagWrite = {
     async update_map_tag(inputData: UpdateTagInput, by_user_id: string, ip_address: string, userAgent: string) {
@@ -32,12 +32,12 @@ export const Map_tagWrite = {
 
                 } else if (is_delete !== undefined && is_delete === false) {
                     result = await Query.Tran_SetDelete('map_tag', 'epc_id', epc_id, is_delete, transaction);
-                    await QueryRedis.setCache(result.data.epc, 'epc', result.data);
+                    await QueryRedis.setCache(result.data.epc, 'epc', result.data, CACHE_TTL.EPC());
 
                 } else {
                     result = await updateData('map_tag', 'epc_id', epc_id, true, req, transaction);
                     if (result?.data?.epc) {
-                        await QueryRedis.setCache(result.data.epc, 'epc', result.data);
+                        await QueryRedis.setCache(result.data.epc, 'epc', result.data, CACHE_TTL.EPC());
                     }
                 }
      

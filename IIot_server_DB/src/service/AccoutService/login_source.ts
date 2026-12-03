@@ -4,7 +4,7 @@ import { LoginQuery } from '../../Repository/loginQuery.js';
 import { ActivityLogService } from '../../Repository/Activity_Log/ActivityQuery.js';
 import { Query } from '../../Repository/helperQuery.js';
 import HelperService from '../helper_func.js';
-import { QueryRedis } from '../../Infra/Redis/cache.js';
+import { QueryRedis, CACHE_TTL } from '../../Infra/Redis/cache.js';
 import { updateData } from '../../Repository/updataQuery.js';
 import { LoginInput } from '../../schemas/auth.schema.js';
 import Service from '../helper_func.js';
@@ -63,7 +63,7 @@ export const LoginService = {
             await Query.Tran_updateToken(userInfo.user_id, NewToken, transaction);
             // อัพเดต Redis เสมอ เพื่อให้ Session ถูกรีเฟรช และมีข้อมูลตรงกับ Token ปัจจุบัน
             await QueryRedis.delCache(String(userInfo.user_id), 'session');
-            await QueryRedis.setCache(String(userInfo.user_id), 'session', { token: NewToken });
+            await QueryRedis.setCache(String(userInfo.user_id), 'session', { token: NewToken }, CACHE_TTL.SESSION());
             console.log('✅Update Token Successful!');
 
             userInfo.token = NewToken;

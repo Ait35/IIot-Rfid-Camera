@@ -1,14 +1,14 @@
 import { InsertData } from '../../Repository/insertQuery/helper.insert.Query.js';
 import Service from '../helper_func.js';
 import { PoolClient } from 'pg';
-import { QueryRedis } from '../../Infra/Redis/cache.js';
+import { QueryRedis, CACHE_TTL } from '../../Infra/Redis/cache.js';
 import { ActivityLogService } from '../../Repository/Activity_Log/ActivityQuery.js';
 import { insertOrUpdateMapTag } from '../../Repository/insertQuery/insert.tag.Query.js';
 
 export const insertEcpAndEcpLog = async ( payload: any, dataOJB:any ,logOJB : any) => {
         try{
         console.log("----- InsertRfidLog chack Cache -----");
-        const result = await Service.ChackCacheAndSave('epc', dataOJB.epc, 'map_tag', 'epc');
+        const result = await Service.ChackCacheAndSave('epc', dataOJB.epc, 'map_tag', 'epc', true, undefined, CACHE_TTL.EPC());
         
         if(result.success){
             // console.log('----- Data in found in DB or cache -----');
@@ -18,7 +18,7 @@ export const insertEcpAndEcpLog = async ( payload: any, dataOJB:any ,logOJB : an
                     //แต่ถ้าไม่เจอใน cache จะต้องลง DB ใน ChackCacheAndSave มีการหาใน DB อยู่แล้ว แล้ว save ลง cache ไปเลย
                     logOJB.epc_id = result.data.epc_id;
                     const insert_log= await InsertData('log_rfid', logOJB, transaction);
-                    await QueryRedis.setCache(insert_log.data.log_id , 'log_rfid', insert_log.data);
+                    await QueryRedis.setCache(insert_log.data.log_id , 'log_rfid', insert_log.data, CACHE_TTL.LOG_RFID());
 
                     return {
                         result: insert_log,
@@ -44,8 +44,8 @@ export const insertEcpAndEcpLog = async ( payload: any, dataOJB:any ,logOJB : an
                 const insert_log = await InsertData('log_rfid', logOJB, transaction);
                 console.log('✅ Insert log_rfid Successful!');
                 //set Cache ทั้ง ecp และ log_rfid เพราะ epc สำหรับรับจาก esp32 ,ส่วน log ต้อง backend รับ log_id และรูปจาก cam ในการ insert img ทำให้ทั้ง 2 ไม่ต้องเข้า DB
-                await QueryRedis.setCache(dataOJB.epc, 'epc', res_query.data);
-                await QueryRedis.setCache(insert_log.data.log_id, 'log_rfid', insert_log.data);
+                await QueryRedis.setCache(dataOJB.epc, 'epc', res_query.data, CACHE_TTL.EPC());
+                await QueryRedis.setCache(insert_log.data.log_id, 'log_rfid', insert_log.data, CACHE_TTL.LOG_RFID());
 
                 res_query.data.log_id = insert_log.data.log_id;
                 await ActivityLogService.Insert_logAction(null, 'INSERT', 'log_rfid', insert_log.data.log_id, {

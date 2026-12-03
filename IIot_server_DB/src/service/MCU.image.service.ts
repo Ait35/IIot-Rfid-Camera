@@ -3,6 +3,7 @@ import { InsertData } from '../Repository/insertQuery/helper.insert.Query.js';
 import { PoolClient } from 'pg';
 import { getData } from '../Repository/ReadQuery/helper.Read.Query.js';
 import { pushDashboardUpdate } from '../Infra/SSE.js';
+import { CACHE_TTL } from '../Infra/Redis/cache.js';
 
 interface Log_img {
     [key: string]: any; 
@@ -16,7 +17,7 @@ export const ImageService = {
         console.log('----- API action: Mcu UploadedImage service -----');
         try{
             //ส่ง ecp / log id มา เอามาเช็ค cache ถ้าไม่เจอก็เข้าไปหาใน log rfid 
-            const result = await Service.ChackCacheAndSave('log_rfid', log_id, 'log_rfid', 'log_id' , false);
+            const result = await Service.ChackCacheAndSave('log_rfid', log_id, 'log_rfid', 'log_id' , false, undefined, CACHE_TTL.LOG_RFID());
             //return ค่าของ log_rfid ออกมาหมดเลย
             if(!result.success){
                 console.log(result);

@@ -126,7 +126,8 @@ const Service = {
         }
     },
     async ChackCacheAndSave (prefix : string, cacheKey : string, DBtable : string , DBcolumn : string, has_delete : boolean = true,
-        callfunction?: (data: any) => Promise<{ success: boolean; status: number; data?: any; error?: string }>) {
+        callfunction?: (data: any) => Promise<{ success: boolean; status: number; data?: any; error?: string }>,
+        ex?: number) {
         console.log('----- action: chack Cache -----');
         try{
             const cache_result = await QueryRedis.getCache(cacheKey , prefix);
@@ -166,7 +167,7 @@ const Service = {
                     }
                     DB_Data = customResult.data;
                 }
-                const saveCache = await QueryRedis.setCache(cacheKey, prefix, DB_Data);
+                const saveCache = await QueryRedis.setCache(cacheKey, prefix, DB_Data, ex);
 
                 if(!saveCache.success){
                     console.log('----- Error while saving data to cache -----');

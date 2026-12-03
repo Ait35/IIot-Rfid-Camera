@@ -1,4 +1,19 @@
 import redis from './connect_redis.js';
+/**
+ * สุ่มเวลาหมดอายุ Cache (Base + Jitter) เพื่อป้องกัน Thundering Herd
+ * เช่น randomTTL(3600, 600) -> ได้ค่าสุ่ม 3600 ถึง 4200 วินาที
+ */
+export const randomTTL = (baseSec: number, jitterSec: number = 0): number => {
+    if (jitterSec <= 0) return baseSec;
+    return baseSec + Math.floor(Math.random() * (jitterSec + 1));
+};
+
+export const CACHE_TTL = {
+    SESSION: () => 3600,                       // 1 ชม. ตรงกับอายุ JWT (ไม่สุ่ม)
+    EPC: () => randomTTL(3600, 600),           // 60–70 นาที (กันบัตรจำนวนมากหมดอายุพร้อมกัน)
+    LOG_RFID: () => randomTTL(300, 60),        // 5–6 นาที (พักรอ ESP32-CAM อัปโหลดรูป ประหยัด RAM)
+    DEVICE_STATUS: () => randomTTL(1800, 300), // 30–35 นาที (กระจายเวลาหมดอายุของบอร์ดที่บูตพร้อมกัน)
+};
 
 export const QueryRedis = {
     async setCache(IncomeKey: string, Prefix : string, Data: any ,Ex: number = 3600) {// ]ลบออกใน 1 ชั่วโมง

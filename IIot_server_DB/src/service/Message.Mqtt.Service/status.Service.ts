@@ -1,5 +1,5 @@
 import { updateData } from '../../Repository/updataQuery.js';
-import { QueryRedis } from '../../Infra/Redis/cache.js';
+import { QueryRedis, CACHE_TTL } from '../../Infra/Redis/cache.js';
 import { broadcastSse } from '../../Infra/SSE.js';
 import { ActivityLogService } from '../../Repository/Activity_Log/ActivityQuery.js';
 import { db } from '../../Infra/connect_db.js';
@@ -46,7 +46,7 @@ export const updateStatusService = async (payload : any) => {
                 await QueryRedis.setCache(deviceKey, 'device_status', {
                     status: newStatus,
                     last_seen: nowIso,
-                });
+                }, CACHE_TTL.DEVICE_STATUS());
             }
 
             if(isStatusChanged){

@@ -4,7 +4,7 @@ import { Query } from '../../Repository/helperQuery.js';
 import HelperService from '../helper_func.js';
 import { ActivityLogService } from '../../Repository/Activity_Log/ActivityQuery.js';
 import { InsertData } from '../../Repository/insertQuery/helper.insert.Query.js';
-import { QueryRedis } from '../../Infra/Redis/cache.js';
+import { QueryRedis, CACHE_TTL } from '../../Infra/Redis/cache.js';
 import { SigninInput } from '../../schemas/auth.schema.js';
 
 interface user_req {
@@ -66,7 +66,7 @@ export const SigninService = {
 
             const accessToken = HelperService.genToken(result.data.user_id);
             await Query.Tran_updateToken(result.data.user_id, accessToken, transaction);
-            await QueryRedis.setCache(String(result.data.user_id), 'session', { token: accessToken });
+            await QueryRedis.setCache(String(result.data.user_id), 'session', { token: accessToken }, CACHE_TTL.SESSION());
             
             console.log(`--- status : ${result.status} ---`);
 
